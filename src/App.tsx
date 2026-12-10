@@ -1,22 +1,20 @@
 import { Authenticated, Unauthenticated, useQuery } from "convex/react";
+import { Toaster } from "sonner";
 import { api } from "../convex/_generated/api";
 import { SignInForm } from "./SignInForm";
 import { SignOutButton } from "./SignOutButton";
-import { Dashboard } from "./components/pages/Dashboard";
-import { Toaster } from "sonner";
+import { Shell } from "./components/Shell";
+import { ConvexDashboard } from "./components/pages/ConvexDashboard";
 
 export default function App() {
   return (
-    <div className="min-h-screen flex flex-col bg-gray-50">
-      <header className="sticky top-0 z-10 bg-white/80 backdrop-blur-sm h-16 flex justify-between items-center border-b shadow-sm px-4">
-        <h2 className="text-xl font-semibold text-blue-600">Sales Analytics</h2>
-        <SignOutButton />
-      </header>
-      <main className="flex-1">
-        <Content />
-      </main>
+    <Shell
+      badge={<span className="rounded-full bg-emerald-50 px-2 py-0.5 text-xs font-medium text-emerald-700 ring-1 ring-emerald-200">Live</span>}
+      actions={<SignOutButton />}
+    >
+      <Content />
       <Toaster />
-    </div>
+    </Shell>
   );
 }
 
@@ -25,8 +23,8 @@ function Content() {
 
   if (loggedInUser === undefined) {
     return (
-      <div className="flex justify-center items-center min-h-[400px]">
-        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600"></div>
+      <div className="flex min-h-[400px] items-center justify-center">
+        <div className="h-8 w-8 animate-spin rounded-full border-2 border-gray-200 border-t-blue-600" />
       </div>
     );
   }
@@ -34,17 +32,15 @@ function Content() {
   return (
     <>
       <Authenticated>
-        <Dashboard />
+        <ConvexDashboard />
       </Authenticated>
       <Unauthenticated>
-        <div className="flex items-center justify-center min-h-[400px]">
-          <div className="w-full max-w-md mx-auto p-8">
-            <div className="text-center mb-8">
-              <h1 className="text-3xl font-bold text-gray-900 mb-4">Sales Dashboard</h1>
-              <p className="text-gray-600">Sign in to access your sales analytics</p>
-            </div>
-            <SignInForm />
+        <div className="mx-auto w-full max-w-md px-4 py-16">
+          <div className="mb-8 text-center">
+            <h1 className="text-2xl font-semibold text-gray-900">Sign in to Sales Analytics</h1>
+            <p className="mt-2 text-sm text-gray-600">Use a password account, or continue anonymously to look around.</p>
           </div>
+          <SignInForm />
         </div>
       </Unauthenticated>
     </>

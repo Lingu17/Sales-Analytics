@@ -1,13 +1,26 @@
+import { StrictMode, lazy, Suspense } from "react";
 import { createRoot } from "react-dom/client";
-import { ConvexAuthProvider } from "@convex-dev/auth/react";
-import { ConvexReactClient } from "convex/react";
 import "./index.css";
-import App from "./App";
 
-const convex = new ConvexReactClient(import.meta.env.VITE_CONVEX_URL as string);
+const convexUrl = import.meta.env.VITE_CONVEX_URL as string | undefined;
+
+// With a Convex deployment: live data and sign-in. Without one: a fully working demo on sample data.
+const Root = convexUrl
+  ? lazy(async () => {
+      const [{ ConvexAuthProvider }, { ConvexReactClient }, { default: App }] = await Promise.all([
+        import("@convex-dev/auth/react"),
+        import("convex/react"),
+        import("./App"),
+      ]);
+      const client = new ConvexReactClient(convexUrl);
+      return { default: () => <ConvexAuthProvider client={client}><App /></ConvexAuthProvider> };
+    })
+  : lazy(() => import("./DemoApp"));
 
 createRoot(document.getElementById("root")!).render(
-  <ConvexAuthProvider client={convex}>
-    <App />
-  </ConvexAuthProvider>,
+  <StrictMode>
+    <Suspense fallback={null}>
+      <Root />
+    </Suspense>
+  </StrictMode>,
 );

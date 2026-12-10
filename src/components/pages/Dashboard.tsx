@@ -9,6 +9,15 @@ import { KpiGrid } from "../organisms/KpiGrid";
 import { MonthlyTable } from "../organisms/MonthlyTable";
 import { QuarterChart, TrendChart, YoyChart, type TrendType } from "../organisms/charts";
 import { cn } from "../../lib/utils";
+import { PlanningToolkit } from "../organisms/PlanningToolkit";
+import { saveView, shareSummary, targetStatus, type Notes, type SavedView } from "../../lib/planning";
+
+const readJSON = <T,>(key: string, fallback: T): T => {
+  try { return (JSON.parse(localStorage.getItem(key) || "null") as T) ?? fallback; } catch { return fallback; }
+};
+const writeJSON = (key: string, value: unknown) => {
+  try { localStorage.setItem(key, JSON.stringify(value)); } catch { /* storage blocked */ }
+};
 
 const TREND_TYPES: Array<{ type: TrendType; label: string }> = [
   { type: "area", label: "Area" },
@@ -30,6 +39,11 @@ export const Dashboard: React.FC<{ rows: SalesRow[] }> = ({ rows }) => {
   const [filters, setFilters] = useState<Filters>(() => filtersFromQuery(window.location.search));
   const [trendType, setTrendType] = useState<TrendType>("area");
   const [showForecast, setShowForecast] = useState(true);
+  const [notes, setNotes] = useState<Notes>(() => readJSON("sales-analytics:notes", {}));
+  const [views, setViews] = useState<SavedView[]>(() => readJSON("sales-analytics:views", []));
+  const [copied, setCopied] = useState(false);
+  useEffect(() => writeJSON("sales-analytics:notes", notes), [notes]);
+  useEffect(() => writeJSON("sales-analytics:views", views), [views]);
 
   // Keep filters in the URL so a view can be bookmarked or shared.
   useEffect(() => {
@@ -41,12 +55,30 @@ export const Dashboard: React.FC<{ rows: SalesRow[] }> = ({ rows }) => {
   const series = useMemo(() => monthlySeries(filtered, rows), [filtered, rows]);
   const summary = useMemo(() => kpis(filtered, rows), [filtered, rows]);
   const trend = useMemo(() => (showForecast ? forecast(series) : null), [series, showForecast]);
-  const notes = useMemo(() => insights(filtered, rows), [filtered, rows]);
+  const insightList = useMemo(() => insights(filtered, rows), [filtered, rows]);
   const quarters = useMemo(() => quarterly(filtered), [filtered]);
   const yoy = useMemo(() => yearOverYear(filtered), [filtered]);
   const yoyYears = useMemo(() => yearsOf(filtered), [filtered]);
 
   const empty = filtered.length === 0;
+  const planYear = filters.year ?? years[years.length - 1];
+
+  const copySummary = async () => {
+    const text = shareSummary({
+      title: `Sales report · ${filters.year ?? "all years"}`, kpi: summary, insights: insightList, notes, rows: filtered,
+      target: (() => { try { const t = JSON.parse(localStorage.getItem("sales-analytics:planning") || "{}").target; return t ? targetStatus(rows, planYear, t) : null; } catch { return null; } })(),
+    });
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 1500);
+    } catch { /* clipboard blocked */ }
+  };
+
+  const addView = () => {
+    const name = window.prompt("Name this view", filters.year ? `${filters.year}` : "All years");
+    if (name) setViews((v) => saveView(v, name, filters));
+  };
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
@@ -63,6 +95,10 @@ export const Dashboard: React.FC<{ rows: SalesRow[] }> = ({ rows }) => {
             className="h-9 rounded-md border border-gray-300 bg-white px-3 text-sm font-medium text-gray-700 shadow-sm hover:bg-gray-50 disabled:opacity-50">
             Export CSV
           </button>
+          <button type="button" disabled={empty} onClick={() => void copySummary()}
+            className="h-9 rounded-md border border-gray-300 bg-white px-3 text-sm font-medium text-gray-700 shadow-sm hover:bg-gray-50 disabled:opacity-50">
+            {copied ? "Copied!" : "Copy summary"}
+          </button>
           <button type="button" onClick={() => window.print()}
             className="h-9 rounded-md border border-gray-300 bg-white px-3 text-sm font-medium text-gray-700 shadow-sm hover:bg-gray-50">
             Print report
@@ -72,6 +108,19 @@ export const Dashboard: React.FC<{ rows: SalesRow[] }> = ({ rows }) => {
 
       <div className="mb-6 rounded-lg border border-gray-200 bg-white p-4 shadow-sm print:hidden">
         <FilterBar years={years} filters={filters} onChange={setFilters} />
+        <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-gray-100 pt-3 text-sm">
+          <span className="text-gray-500">Saved views:</span>
+          {views.map((v) => (
+            <span key={v.name} className="inline-flex items-center rounded-full border border-gray-300 bg-white">
+              <button type="button" onClick={() => setFilters(v.filters)} className="py-0.5 pl-3 pr-1 text-gray-800 hover:text-blue-700">{v.name}</button>
+              <button type="button" aria-label={`Delete view ${v.name}`} onClick={() => setViews((list) => list.filter((x) => x.name !== v.name))}
+                className="px-2 text-gray-400 hover:text-red-600">×</button>
+            </span>
+          ))}
+          <button type="button" onClick={addView} className="rounded-full border border-dashed border-gray-300 px-3 py-0.5 text-gray-600 hover:border-blue-500 hover:text-blue-700">
+            + Save current view
+          </button>
+        </div>
       </div>
 
       {empty ? (
@@ -117,7 +166,7 @@ export const Dashboard: React.FC<{ rows: SalesRow[] }> = ({ rows }) => {
           <div className="grid gap-6 lg:grid-cols-3">
             <Card title="Insights" className="lg:col-span-1">
               <ul className="space-y-3">
-                {notes.map((n) => (
+                {insightList.map((n) => (
                   <li key={n.text} className="flex gap-3 text-sm text-gray-700">
                     <span className={cn("mt-1.5 h-2 w-2 flex-none rounded-full",
                       n.tone === "good" ? "bg-emerald-500" : n.tone === "bad" ? "bg-red-500" : "bg-blue-500")} />
@@ -155,6 +204,8 @@ export const Dashboard: React.FC<{ rows: SalesRow[] }> = ({ rows }) => {
               <MonthlyTable series={series} />
             </Card>
           </div>
+
+          <PlanningToolkit rows={rows} filtered={filtered} series={series} summary={summary} year={planYear} notes={notes} onNotes={setNotes} />
         </div>
       )}
     </div>

@@ -47,6 +47,25 @@
 | **Demo mode** | Without `VITE_CONVEX_URL` the app runs on the bundled sample data: no account, no backend. |
 | **Sign-in** | Password or anonymous sign-in through Convex Auth in live mode. |
 
+### Planning toolkit
+
+Ten everyday tools under the charts, for owners and sales teams. Inputs are saved in the browser.
+
+| # | Tool | What it does |
+| :--- | :--- | :--- |
+| 1 | **Yearly target** | Progress bar towards a revenue target, and how much each remaining month must bring in. |
+| 2 | **Year-end projection** | Revenue so far plus the recent three-month pace for the months left; green when the target will be met. |
+| 3 | **Profit & break-even** | Gross margin and fixed monthly costs give the break-even revenue, profit for the months in view and the months that ran at a loss. |
+| 4 | **Price & volume what-if** | "Raise prices 5% and lose 3% of volume": new revenue, units and the difference. |
+| 5 | **Reorder planner** | Expected demand from the last three months plus safety stock, minus units on hand: how many to order now. |
+| 6 | **Sales commission** | Commission on revenue above a monthly threshold, per month and in total. |
+| 7 | **Unusual months** | Months 20% or more above or below the average of the three months before them. |
+| 8 | **Month notes** | Write down what happened ("Diwali sale", "supplier delay") so spikes and dips make sense later. |
+| 9 | **Saved views** | Name and keep filter sets such as "Q2 2024" and switch with one click. |
+| 10 | **Copy summary** | A plain-text report (revenue, change, target status, highlights, notes) ready to paste into an email or chat. |
+
+The calculations are in [`src/lib/planning.ts`](src/lib/planning.ts) with unit tests in [`tests/planning.test.ts`](tests/planning.test.ts).
+
 ## How it works
 
 ```mermaid

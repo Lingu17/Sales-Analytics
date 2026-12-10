@@ -30,6 +30,16 @@
 
 ---
 
+## About
+
+An interactive dashboard that turns monthly sales into answers. Filter by year, month range and minimum revenue, and every KPI, chart and table updates at once, with the view saved in the link so it can be shared.
+
+It shows revenue against last year, a revenue trend with a seasonal three-month forecast, year-over-year and quarterly comparisons, written insights such as the best and weakest month, and a sortable monthly table with CSV export. A Planning toolkit answers the questions owners ask every week: am I on track for this year's target, where is break-even, what happens if I raise prices, how much stock should I reorder, what commission is due, and which months were unusual. Month notes, saved views and a copyable plain-text summary make it easy to report.
+
+**Who it's for:** small business owners, sales managers and analysts.
+
+**Modes:** demo mode runs on bundled sample data with no account. Live mode reads from a Convex backend with sign-in.
+
 ## Features
 
 | Feature | What it does |
